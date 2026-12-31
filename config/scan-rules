@@ -1,0 +1,24 @@
+# Shared scan rules: lines matching any rule below are skipped by every scan of this project
+# (pull request scan, scheduled scan, inventory). See docs/scan-tuning.md, "Normalization rules".
+#
+# Format: one regular expression (Python syntax) per line, preceded by its reason in comments.
+# Rules apply to every file, so each must match only content that can't be a secret.
+# A rule skips the whole line. Every change needs SecEng approval (CODEOWNERS) and must keep
+# tests/test-scan-rules.sh passing.
+
+# npm, Yarn and pnpm integrity hashes ("integrity": "sha512-..."), and Go module checksums
+# (go.sum "h1:..."). Measured 2026-12-10: 2,799 to 388 findings on the sample repository.
+(integrity"?:? "?sha(1|256|384|512)-|\sh1:[A-Za-z0-9+/]+=*$)
+
+# Subresource-integrity hashes without an "integrity" key, as bun.lock writes them
+# ("pkg": ["pkg@1.0.0", "", {}, "sha512-..."]). Quoted sha256/384/512 value only.
+"sha(256|384|512)-[A-Za-z0-9+/]{40,}={0,2}"
+
+# Cargo.lock package checksums: exactly checksum = "<64 hex>".
+^checksum = "[0-9a-f]{64}"$
+
+# poetry.lock file hash: exactly content-hash = "<64 hex>".
+^content-hash = "[0-9a-f]{64}"$
+
+# poetry.lock git dependencies: the pinned commit, exactly resolved_reference = "<40 hex>".
+^resolved_reference = "[0-9a-f]{40}"$
