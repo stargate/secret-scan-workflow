@@ -33,7 +33,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 BASELINE = ".secrets.baseline"
-PRAGMA = re.compile(r"pragma:\s*allowlist", re.IGNORECASE)
+# The inline allowlist comments the tool honours: the same patterns as ALLOWLIST_REGEXES in
+# detect_secrets/plugins/common/constants.py (tests/test-pr-scan.sh checks they still match). The
+# pragma counts only in a trailing comment after whitespace, not quoted mid-line.
+ALLOWLIST = [re.compile(r"[ \t]+%s *pragma: ?(allow|white)list[ -]secret.*?%s[ \t]*$" % (start, end))
+             for start, end in (("#", ""), ("//", ""), (r"/\*", r" *\*/"), ("'", ""), ("--", ""),
+                                (r"<!--[# \t]*?", " *?-->"))]
 MARKER = "<!-- secret-scan-report -->"
 
 
@@ -139,7 +144,7 @@ def pragma_lines(base, head):
             match = re.search(r"\+(\d+)", text)
             line = int(match.group(1)) if match else 0
         elif text.startswith("+") and path is not None:
-            if PRAGMA.search(text):
+            if any(r.search(text[1:]) for r in ALLOWLIST):
                 found.append((path, line))
             line += 1
     return found
@@ -246,8 +251,9 @@ def markdown(report):
                   "- **A real secret:** remove it from the code, revoke or rotate the credential "
                   "with its issuer, then push again. Removing it isn't enough: it's already been "
                   "pushed.",
-                  "- **Not a secret:** add the comment `pragma: allowlist secret` at the end of "
-                  "that line, or mark it in `.secrets.baseline` with IBM Detect Secrets "
+                  "- **Not a secret:** end that line with a comment holding `pragma: allowlist "
+                  "secret` (for example `# pragma: allowlist secret`, or `// ...`, `-- ...` or "
+                  "`<!-- ... -->` as the file type needs), or mark it in `.secrets.baseline` with IBM Detect Secrets "
                   "(`detect-secrets scan --update .secrets.baseline`, then "
                   "`detect-secrets audit .secrets.baseline`), and push. Either way, the marking "
                   "is listed on this pull request and reported to security."]
