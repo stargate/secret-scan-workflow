@@ -3,9 +3,10 @@
 Usage: python3 -I scripts/pr-comment.py REPORT_DIR
     REPORT_DIR holds report.json and report.md from scripts/pr-scan.py.
 
-Comments only when there's something to say (a blocking finding, a marking, an inline allowlist
-line or an existing secret in a changed file). A pull request that already has the comment gets
-it updated, so a fixed pull request shows the passing state. Needs gh, and in the environment
+Comments only when there's something to say: a blocking finding, a finding skipped by the ignore
+file, a new ignore entry, a baseline marking or an inline allowlist line. Existing findings alone
+don't cause a comment (they're handled separately). A pull request that already has the comment
+gets it updated, so a fixed pull request shows the passing state. Needs gh, and in the environment
 GH_TOKEN, REPO (owner/name) and PR_NUMBER.
 """
 
@@ -36,8 +37,9 @@ def main(folder):
     report = json.loads(Path(folder, "report.json").read_text())
     text = Path(folder, "report.md").read_text()
     repo, number = os.environ["REPO"], os.environ["PR_NUMBER"]
-    noteworthy = any(report[key] for key in
-                     ("blocking", "marked_not_secret", "marked_real", "pragma_added", "existing"))
+    noteworthy = any(report.get(key) for key in
+                     ("blocking", "ignored", "ignore_added", "marked_not_secret", "marked_real",
+                      "pragma_added"))
     listing = gh("--paginate", "repos/%s/issues/%s/comments?per_page=100" % (repo, number),
                  "--jq", '.[] | select(.user.login == "%s") | select(.body | startswith("%s")) '
                  '| .id' % (BOT, MARKER))
