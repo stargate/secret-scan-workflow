@@ -3,7 +3,7 @@
 #
 # Format: one regular expression (Python syntax) per line, preceded by its reason in comments.
 # Rules apply to every file, so each must match only content that can't be a secret.
-# A rule skips the whole line. Every change needs SecEng approval (CODEOWNERS) and must keep
+# A rule skips the whole line. Change by pull request (SecEng code owners review, CODEOWNERS); keep
 # tests/test-scan-rules.sh passing.
 
 # npm, Yarn and pnpm integrity hashes ("integrity": "sha512-..."), and Go module checksums
